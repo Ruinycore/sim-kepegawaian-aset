@@ -1,0 +1,22 @@
+services:
+  app:
+    image: mcr.microsoft.com/devcontainers/php:8.3
+    volumes:
+      - ../..:/workspaces:cached
+    command: sleep infinity
+    environment:
+      DB_HOST: db
+      DB_DATABASE: sim_kepegawaian
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    depends_on:
+      - db
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: sim_kepegawaian
+    volumes:
+      - db-data:/var/lib/mysql
+volumes:
+  db-data:
