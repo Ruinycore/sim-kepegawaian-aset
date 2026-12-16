@@ -6,7 +6,7 @@
   "forwardPorts": [
     8000
   ],
-  "postCreateCommand": "composer install && npm install && npm run build && cp -n .env.example .env && sed -i 's/^DB_HOST=.*/DB_HOST=db/; s/^DB_PASSWORD=.*/DB_PASSWORD=root/; s/^APP_DEBUG=.*/APP_DEBUG=false/' .env && php artisan key:generate && php artisan migrate:fresh --seed --force && php artisan storage:link",
+  "postCreateCommand": "composer install && npm install && npm run build && cp -n .env.example .env && sed -i 's/^DB_HOST=.*/DB_HOST=db/; s/^DB_USERNAME=.*/DB_USERNAME=root/; s/^DB_PASSWORD=.*/DB_PASSWORD=root/; s/^APP_DEBUG=.*/APP_DEBUG=false/' .env && php artisan key:generate && php artisan migrate:fresh --seed --force && php artisan storage:link",
   "customizations": {
     "vscode": {
       "extensions": [
