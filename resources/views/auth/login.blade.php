@@ -33,11 +33,14 @@
         </label>
         <button class="btn-aksen w-full justify-center py-2">Masuk</button>
     </form>
+    @if (config('app.debug'))
+    {{-- Hanya tampil saat pengembangan lokal; disembunyikan saat online. --}}
     <div class="mt-6 rounded-md bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-600">
         <p class="font-semibold">Akun contoh (kata sandi: password)</p>
         <p>superadmin@sim.test · admin.kepegawaian@sim.test · admin.aset@sim.test<br>
            pimpinan@sim.test · operator@sim.test · pegawai@sim.test</p>
     </div>
+    @endif
 </div>
 </body>
 </html>
