@@ -1,5 +1,7 @@
 # SIM Kepegawaian & Aset
 
+[![CI](https://github.com/Ruinycore/sim-kepegawaian-aset/actions/workflows/ci.yml/badge.svg)](https://github.com/Ruinycore/sim-kepegawaian-aset/actions/workflows/ci.yml)
+
 Sistem Informasi Manajemen Kepegawaian dan Barang Milik Negara (BMN) untuk instansi pemerintah Indonesia. Seluruh antarmuka Bahasa Indonesia formal, desain institusional biru tua `#1e3a5f` + aksen teal, font Inter.
 
 ## Fitur
