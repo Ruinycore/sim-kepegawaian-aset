@@ -3,11 +3,16 @@
   "dockerComposeFile": "docker-compose.yml",
   "service": "app",
   "workspaceFolder": "/workspaces/sim-kepegawaian-aset",
-  "forwardPorts": [8000],
-  "postCreateCommand": "composer install && npm install && npm run build && cp -n .env.example .env && sed -i 's/^DB_HOST=.*/DB_HOST=db/; s/^DB_PASSWORD=.*/DB_PASSWORD=root/; s/^APP_DEBUG=.*/APP_DEBUG=false/' .env && php artisan key:generate && php artisan migrate:fresh --seed --force",
+  "forwardPorts": [
+    8000
+  ],
+  "postCreateCommand": "composer install && npm install && npm run build && cp -n .env.example .env && sed -i 's/^DB_HOST=.*/DB_HOST=db/; s/^DB_PASSWORD=.*/DB_PASSWORD=root/; s/^APP_DEBUG=.*/APP_DEBUG=false/' .env && php artisan key:generate && php artisan migrate:fresh --seed --force && php artisan storage:link",
   "customizations": {
     "vscode": {
-      "extensions": ["bmewburn.vscode-intelephense-client"]
+      "extensions": [
+        "bmewburn.vscode-intelephense-client"
+      ]
     }
-  }
+  },
+  "postStartCommand": "bash -lc 'cd /workspaces/sim-kepegawaian-aset && (pgrep -f \"artisan serve\" >/dev/null || nohup php artisan serve --host=0.0.0.0 --port=8000 > /tmp/serve.log 2>&1 &) && echo server-jalan'"
 }
