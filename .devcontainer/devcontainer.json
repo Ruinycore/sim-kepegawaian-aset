@@ -6,7 +6,7 @@
   "forwardPorts": [
     8000
   ],
-  "postCreateCommand": "composer install && npm install && npm run build && cp -n .env.example .env && sed -i 's/^DB_HOST=.*/DB_HOST=db/; s/^DB_USERNAME=.*/DB_USERNAME=root/; s/^DB_PASSWORD=.*/DB_PASSWORD=root/; s/^APP_DEBUG=.*/APP_DEBUG=false/' .env && php artisan key:generate && php artisan migrate:fresh --seed --force && php artisan storage:link",
+  "postCreateCommand": "composer install && npm install && npm run build && cp -n .env.example .env && sed -i 's/^DB_HOST=.*/DB_HOST=db/; s/^DB_USERNAME=.*/DB_USERNAME=root/; s/^DB_PASSWORD=.*/DB_PASSWORD=root/; s/^APP_DEBUG=.*/APP_DEBUG=false/' .env && php artisan key:generate && for i in $(seq 1 30); do php artisan migrate:fresh --seed --force && break; sleep 2; done && php artisan storage:link",
   "customizations": {
     "vscode": {
       "extensions": [
@@ -14,5 +14,5 @@
       ]
     }
   },
-  "postStartCommand": "bash -lc 'cd /workspaces/sim-kepegawaian-aset && (pgrep -f \"artisan serve\" >/dev/null || nohup php artisan serve --host=0.0.0.0 --port=8000 > /tmp/serve.log 2>&1 &) && echo server-jalan'"
+  "postStartCommand": "bash -lc 'cd /workspaces/sim-kepegawaian-aset && (pgrep -f \"[a]rtisan serve\" >/dev/null || nohup php artisan serve --host=0.0.0.0 --port=8000 > /tmp/serve.log 2>&1 &) && echo server-jalan'"
 }
