@@ -5,39 +5,35 @@ namespace App\Policies;
 use App\Models\Pegawai;
 use App\Models\User;
 
-/**
- * Matriks hak akses data pegawai (ditulis manual, tanpa paket permission):
- *
- *  - admin   : semua aksi
- *  - hrd     : lihat semua, tambah, ubah (tidak boleh hapus)
- *  - manajer : lihat semua (read-only)
- *  - pegawai : hanya melihat data dirinya sendiri
- */
 class PegawaiPolicy
 {
-    public function viewAny(User $user): bool
+    public function viewAny(User $u): bool
     {
-        return $user->isAdmin() || $user->isHrd() || $user->isManajer();
+        return true;
+    } // daftar disaring scope terlihatOleh
+
+    public function view(User $u, Pegawai $m): bool
+    {
+        return $u->isSuperadmin() || $u->isAdminKepegawaian() || $u->isAdminAset() || $u->pegawai_id === $m->id || $u->bisaLihatUnit($m->unit_kerja_id);
     }
 
-    public function view(User $user, Pegawai $pegawai): bool
+    public function create(User $u): bool
     {
-        return $user->isAdmin() || $user->isHrd() || $user->isManajer()
-            || $pegawai->user_id === $user->id;
+        return $u->isSuperadmin() || $u->isAdminKepegawaian() || $u->isOperator();
     }
 
-    public function create(User $user): bool
+    public function update(User $u, Pegawai $m): bool
     {
-        return $user->isAdmin() || $user->isHrd();
+        return $u->isSuperadmin() || $u->isAdminKepegawaian() || ($u->isOperator() && $u->bisaLihatUnit($m->unit_kerja_id)) || $u->pegawai_id === $m->id;
     }
 
-    public function update(User $user, Pegawai $pegawai): bool
+    public function delete(User $u, Pegawai $m): bool
     {
-        return $user->isAdmin() || $user->isHrd();
+        return $u->isSuperadmin() || $u->isAdminKepegawaian();
     }
 
-    public function delete(User $user, Pegawai $pegawai): bool
+    public function restore(User $u, Pegawai $m): bool
     {
-        return $user->isAdmin();
+        return $u->isSuperadmin();
     }
 }

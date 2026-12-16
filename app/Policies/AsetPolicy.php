@@ -5,39 +5,35 @@ namespace App\Policies;
 use App\Models\Aset;
 use App\Models\User;
 
-/**
- * Matriks hak akses aset:
- *
- *  - admin   : semua aksi
- *  - manajer : lihat semua, tambah, ubah (tidak boleh hapus)
- *  - hrd     : lihat semua (read-only)
- *  - pegawai : hanya aset yang menjadi tanggung jawabnya
- */
 class AsetPolicy
 {
-    public function viewAny(User $user): bool
+    public function viewAny(User $u): bool
     {
-        return true; // daftar difilter di controller untuk peran pegawai
+        return true;
     }
 
-    public function view(User $user, Aset $aset): bool
+    public function view(User $u, Aset $m): bool
     {
-        return $user->isAdmin() || $user->isHrd() || $user->isManajer()
-            || ($user->pegawai && $aset->pegawai_id === $user->pegawai->id);
+        return $u->isSuperadmin() || $u->isAdminAset() || $u->isAdminKepegawaian() || $m->status_aset === 'Tersedia' || $m->penanggung_jawab_id === $u->pegawai_id || $u->bisaLihatUnit($m->unit_kerja_id);
     }
 
-    public function create(User $user): bool
+    public function create(User $u): bool
     {
-        return $user->isAdmin() || $user->isManajer();
+        return $u->isSuperadmin() || $u->isAdminAset() || $u->isOperator();
     }
 
-    public function update(User $user, Aset $aset): bool
+    public function update(User $u, Aset $m): bool
     {
-        return $user->isAdmin() || $user->isManajer();
+        return $u->isSuperadmin() || $u->isAdminAset() || ($u->isOperator() && $u->bisaLihatUnit($m->unit_kerja_id));
     }
 
-    public function delete(User $user, Aset $aset): bool
+    public function delete(User $u, Aset $m): bool
     {
-        return $user->isAdmin();
+        return $u->isSuperadmin() || $u->isAdminAset();
+    }
+
+    public function restore(User $u, Aset $m): bool
+    {
+        return $u->isSuperadmin();
     }
 }

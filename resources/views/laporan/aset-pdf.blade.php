@@ -1,54 +1,31 @@
 <!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="utf-8">
-    <style>
-        body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #1e293b; }
-        h1 { font-size: 18px; margin: 0 0 2px; }
-        .sub { color: #64748b; margin-bottom: 16px; }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { border: 1px solid #cbd5e1; padding: 5px 7px; text-align: left; }
-        th { background: #0f172a; color: #fff; font-size: 10px; text-transform: uppercase; }
-        .angka { text-align: right; }
-        tfoot td { font-weight: bold; background: #f1f5f9; }
-    </style>
-</head>
+<html lang="id"><head><meta charset="utf-8">
+<style>
+    body { font-family: DejaVu Sans, sans-serif; font-size: 10px; color: #1e293b; }
+    .kop { text-align: center; border-bottom: 3px double #1e3a5f; padding-bottom: 8px; margin-bottom: 14px; }
+    .kop .instansi { font-size: 15px; font-weight: bold; color: #1e3a5f; letter-spacing: 1px; }
+    h1 { font-size: 13px; text-align: center; color: #1e3a5f; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: #1e3a5f; color: #fff; padding: 5px 6px; text-align: left; font-size: 9px; }
+    td { border-bottom: 1px solid #e2e8f0; padding: 4px 6px; }
+    .kanan { text-align: right; }
+</style></head>
 <body>
-    <h1>Laporan Aset Perusahaan</h1>
-    <p class="sub">SIM Kepegawaian &amp; Aset · dicetak {{ now()->translatedFormat('d F Y H:i') }} WIB ·
-       nilai buku per {{ now()->translatedFormat('d F Y') }}</p>
-
-    <table>
-        <thead>
-            <tr>
-                <th>Kode</th><th>Nama Aset</th><th>Kategori</th><th>Tgl Perolehan</th>
-                <th class="angka">Harga Perolehan</th><th class="angka">Akum. Penyusutan</th>
-                <th class="angka">Nilai Buku</th><th>Kondisi</th><th>Status</th><th>Penanggung Jawab</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach ($asets as $aset)
-                <tr>
-                    <td>{{ $aset->kode_aset }}</td>
-                    <td>{{ $aset->nama }}</td>
-                    <td>{{ $aset->kategori }}</td>
-                    <td>{{ $aset->tanggal_perolehan->format('d/m/Y') }}</td>
-                    <td class="angka">{{ number_format((float) $aset->harga_perolehan, 0, ',', '.') }}</td>
-                    <td class="angka">{{ number_format((float) $aset->akumulasiPenyusutan(), 0, ',', '.') }}</td>
-                    <td class="angka">{{ number_format((float) $aset->nilaiBuku(), 0, ',', '.') }}</td>
-                    <td>{{ str_replace('_', ' ', $aset->kondisi) }}</td>
-                    <td>{{ $aset->status }}</td>
-                    <td>{{ $aset->penanggungJawab?->nama ?? '-' }}</td>
-                </tr>
-            @endforeach
-        </tbody>
-        <tfoot>
-            <tr>
-                <td colspan="6">Total nilai buku ({{ $asets->count() }} aset)</td>
-                <td class="angka">Rp {{ number_format((float) $totalNilaiBuku, 0, ',', '.') }}</td>
-                <td colspan="3"></td>
-            </tr>
-        </tfoot>
-    </table>
-</body>
-</html>
+<div class="kop"><div class="instansi">INSTANSI PEMERINTAH</div>
+<div>Jalan Merdeka Nomor 1, Jakarta Pusat</div></div>
+<h1>Laporan Daftar Aset (Barang Milik Negara)</h1>
+<p style="text-align:center">Dicetak pada {{ \App\Support\Format::tanggal(now()) }}</p>
+<table>
+    <thead><tr><th>Kode</th><th>Nama Aset</th><th>Unit Kerja</th><th>Kondisi</th><th>Status</th><th class="kanan">Nilai Perolehan</th><th class="kanan">Nilai Buku</th></tr></thead>
+    <tbody>
+    @foreach ($aset as $a)
+        <tr><td>{{ $a->kode_aset }}</td><td>{{ $a->nama_aset }}</td><td>{{ $a->unitKerja?->nama_unit }}</td>
+            <td>{{ $a->kondisi }}</td><td>{{ $a->status_aset }}</td>
+            <td class="kanan">{{ \App\Support\Format::rupiah($a->nilai_perolehan) }}</td>
+            <td class="kanan">{{ \App\Support\Format::rupiah($a->hitungNilaiBuku()) }}</td></tr>
+    @endforeach
+    <tr><td colspan="6" style="font-weight:bold">Total Nilai Buku</td>
+        <td class="kanan" style="font-weight:bold">{{ \App\Support\Format::rupiah($totalBuku) }}</td></tr>
+    </tbody>
+</table>
+</body></html>

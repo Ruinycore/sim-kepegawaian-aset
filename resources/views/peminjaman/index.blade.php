@@ -1,78 +1,58 @@
 @extends('layouts.app')
-
-@section('title', 'Peminjaman Aset')
-
-@section('content')
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-2xl font-bold text-slate-900">Peminjaman Aset</h1>
-        @can('create', App\Models\PeminjamanAset::class)
-            <a href="{{ route('peminjaman.create') }}"
-               class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">
-                + Catat Peminjaman</a>
-        @endcan
-    </div>
-
-    <form method="GET" class="mt-5 flex gap-2">
-        <select name="status" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-            <option value="">Semua status</option>
-            <option value="dipinjam" @selected(request('status') === 'dipinjam')>Sedang dipinjam</option>
-            <option value="dikembalikan" @selected(request('status') === 'dikembalikan')>Sudah dikembalikan</option>
-        </select>
-        <button class="rounded-lg bg-slate-700 px-4 py-2 text-sm font-semibold text-white">Filter</button>
-    </form>
-
-    <div class="mt-5 overflow-x-auto rounded-2xl bg-white shadow-sm">
-        <table class="w-full text-left text-sm">
-            <thead class="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-400">
-                <tr>
-                    <th class="px-5 py-3">Aset</th><th class="px-5 py-3">Peminjam</th>
-                    <th class="px-5 py-3">Tanggal Pinjam</th><th class="px-5 py-3">Rencana Kembali</th>
-                    <th class="px-5 py-3">Status</th><th class="px-5 py-3"></th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($peminjamans as $pinjam)
-                    <tr class="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                        <td class="px-5 py-3">
-                            <span class="font-semibold">{{ $pinjam->aset->nama }}</span>
-                            <div class="text-xs text-slate-400">{{ $pinjam->aset->kode_aset }}</div>
-                        </td>
-                        <td class="px-5 py-3">{{ $pinjam->pegawai->nama }}</td>
-                        <td class="px-5 py-3">{{ $pinjam->tanggal_pinjam->translatedFormat('d M Y') }}</td>
-                        <td class="px-5 py-3">{{ $pinjam->tanggal_kembali_rencana?->translatedFormat('d M Y') ?? '-' }}</td>
-                        <td class="px-5 py-3">
-                            @if ($pinjam->status === 'dikembalikan')
-                                <span class="rounded-full bg-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600">
-                                    Dikembalikan {{ $pinjam->tanggal_kembali?->translatedFormat('d M Y') }}</span>
-                            @elseif ($pinjam->terlambat)
-                                <span class="rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-700">Terlambat</span>
-                            @else
-                                <span class="rounded-full bg-sky-100 px-2.5 py-1 text-xs font-semibold text-sky-700">Dipinjam</span>
-                            @endif
-                        </td>
-                        <td class="px-5 py-3 text-right">
-                            @if ($pinjam->status === 'dipinjam')
-                                @can('update', $pinjam)
-                                    <form method="POST" action="{{ route('peminjaman.kembalikan', $pinjam) }}"
-                                          class="flex items-center justify-end gap-2">
-                                        @csrf
-                                        <select name="kondisi_saat_kembali" class="rounded-lg border border-slate-300 px-2 py-1.5 text-xs">
-                                            <option value="baik">Baik</option>
-                                            <option value="rusak_ringan">Rusak ringan</option>
-                                            <option value="rusak_berat">Rusak berat</option>
-                                        </select>
-                                        <button class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white">
-                                            Kembalikan</button>
-                                    </form>
-                                @endcan
-                            @endif
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="6" class="px-5 py-10 text-center text-slate-400">Tidak ada peminjaman.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-    <div class="mt-4">{{ $peminjamans->links() }}</div>
+@section('judul', 'Peminjaman Aset')
+@section('konten')
+@php $f = \App\Support\Format::class; @endphp
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-xl font-bold text-[#1e3a5f]">Peminjaman Aset</h1>
+    <a href="{{ route('peminjaman.create') }}" class="btn-utama tanpa-cetak">+ Ajukan Peminjaman</a>
+</div>
+<form method="GET" class="kartu tanpa-cetak mb-4 flex flex-wrap items-end gap-3 p-4">
+    <div><label class="label">Filter Status</label>
+        <select name="status" class="input"><option value="">Semua</option>
+            @foreach (['Diajukan','Disetujui','Ditolak','Dipinjam','Dikembalikan','Terlambat','Hilang'] as $o)
+                <option @selected(request('status') === $o)>{{ $o }}</option>@endforeach</select></div>
+    <button class="btn-utama">Terapkan</button>
+    <a href="{{ route('peminjaman.index') }}" class="btn-netral">Atur Ulang</a>
+</form>
+<div class="kartu overflow-x-auto">
+    <table class="tabel-padat w-full">
+        <thead><tr><th>Aset</th><th>Peminjam</th><th>Tanggal Pinjam</th><th>Rencana Kembali</th><th>Keperluan</th><th>Status</th><th class="tanpa-cetak">Aksi</th></tr></thead>
+        <tbody>
+        @forelse ($peminjaman as $p)
+            <tr class="{{ $p->terlambat ? 'bg-red-50' : '' }}">
+                <td class="font-medium">{{ $p->aset?->nama_aset }}<span class="block font-mono text-xs font-normal text-slate-400">{{ $p->aset?->kode_aset }}</span></td>
+                <td>{{ $p->peminjam?->nama_lengkap }}</td>
+                <td>{{ $f::tanggal($p->tanggal_pinjam) }}</td>
+                <td class="{{ $p->terlambat ? 'font-bold text-red-700' : '' }}">{{ $f::tanggal($p->tanggal_rencana_kembali) }}</td>
+                <td>{{ $p->keperluan }}</td>
+                <td>@include('partials.badge', ['status' => $p->status_peminjaman])</td>
+                <td class="tanpa-cetak whitespace-nowrap">
+                    @if ($p->status_peminjaman === 'Diajukan')
+                        @can('setujui-aset')
+                            <form method="POST" action="{{ route('peminjaman.setujui', $p) }}" class="inline">@csrf
+                                <button class="font-medium text-teal-700 hover:underline">Setujui</button></form>
+                            <form method="POST" action="{{ route('peminjaman.tolak', $p) }}" class="ml-2 inline"
+                                  onsubmit="const a=prompt('Alasan penolakan peminjaman {{ addslashes($p->aset?->nama_aset ?? '') }}:'); if(!a) return false; this.catatan.value=a;">
+                                @csrf<input type="hidden" name="catatan"><button class="font-medium text-red-700 hover:underline">Tolak</button></form>
+                        @endcan
+                    @endif
+                    @if (in_array($p->status_peminjaman, ['Dipinjam','Terlambat'], true))
+                        <form method="POST" action="{{ route('peminjaman.kembalikan', $p) }}" class="flex items-center gap-1">
+                            @csrf
+                            <select name="kondisi_saat_kembali" required class="input w-36 py-1 text-xs">
+                                <option value="">Kondisi kembali…</option>
+                                @foreach (['Baik','Rusak Ringan','Rusak Berat','Hilang'] as $o)<option>{{ $o }}</option>@endforeach
+                            </select>
+                            <button class="font-medium text-[#1e3a5f] hover:underline">Kembalikan</button>
+                        </form>
+                    @endif
+                </td>
+            </tr>
+        @empty
+            <tr><td colspan="7">@include('partials.kosong', ['judul' => 'Belum ada peminjaman'])</td></tr>
+        @endforelse
+        </tbody>
+    </table>
+</div>
+<div class="mt-4">{{ $peminjaman->links() }}</div>
 @endsection

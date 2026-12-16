@@ -54,3 +54,17 @@ php artisan test
 - Tes Pest berjalan di SQLite in-memory (standar Laravel, cepat);
   aplikasi berjalan di MySQL 8. Skema diverifikasi di MySQL lewat
   `php artisan migrate:fresh --seed`.
+
+## Spesifikasi instansi pemerintah (Prompt 1–6, 16 Des 2026)
+
+Aplikasi dirombak mengikuti spesifikasi 11 entitas + 6 peran untuk instansi
+pemerintah/BMN. Sumber kebenaran implementasi: `DOKUMENTASI_TEKNIS.md`
+(skema, matriks hak akses, alur persetujuan, rumus). Aturan penting:
+
+- Pembatasan data per unit di level kueri (`scopeTerlihatOleh`) + Policy;
+  Pegawai biasa tidak mendapat akses berbasis unit (hanya data dirinya).
+- Enum disimpan sebagai label Bahasa Indonesia persis.
+- Penghapusan selalu lunak (`deleted_at` = dihapus_pada), pemulihan oleh Superadmin.
+- Penyusutan garis lurus bcmath sesuai rumus spesifikasi; nilai buku disimpan
+  ulang setiap aset disimpan. Seeder: pegawai & aset dibuat DENGAN event model
+  agar perhitungan otomatis terisi.

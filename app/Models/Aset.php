@@ -14,90 +14,111 @@ class Aset extends Model
 {
     use HasFactory, SoftDeletes;
 
-    protected $fillable = [
-        'kode_aset', 'nama', 'kategori', 'merek', 'nomor_seri',
-        'tanggal_perolehan', 'harga_perolehan', 'masa_manfaat_tahun',
-        'nilai_residu', 'kondisi', 'status', 'lokasi', 'pegawai_id', 'keterangan',
-    ];
+    protected $fillable = ['kode_aset', 'nomor_registrasi', 'nama_aset', 'kategori_id', 'merk', 'tipe_model', 'nomor_seri',
+        'tahun_perolehan', 'tanggal_perolehan', 'sumber_dana', 'nilai_perolehan', 'nilai_buku', 'kondisi', 'status_aset',
+        'unit_kerja_id', 'lokasi_detail', 'penanggung_jawab_id', 'foto_aset', 'keterangan'];
 
     protected function casts(): array
     {
-        return [
-            'tanggal_perolehan' => 'date',
-            'harga_perolehan' => 'decimal:2',
-            'nilai_residu' => 'decimal:2',
-            'masa_manfaat_tahun' => 'integer',
-        ];
+        return ['tanggal_perolehan' => 'date', 'nilai_perolehan' => 'decimal:2', 'nilai_buku' => 'decimal:2'];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (Aset $a) {
+            if ($a->tanggal_perolehan && ! $a->tahun_perolehan) {
+                $a->tahun_perolehan = Carbon::parse($a->tanggal_perolehan)->year;
+            }
+            $a->nilai_buku = $a->hitungNilaiBuku();
+        });
+    }
+
+    public function kategori(): BelongsTo
+    {
+        return $this->belongsTo(KategoriAset::class, 'kategori_id');
+    }
+
+    public function unitKerja(): BelongsTo
+    {
+        return $this->belongsTo(UnitKerja::class, 'unit_kerja_id');
     }
 
     public function penanggungJawab(): BelongsTo
     {
-        return $this->belongsTo(Pegawai::class, 'pegawai_id');
+        return $this->belongsTo(Pegawai::class, 'penanggung_jawab_id');
     }
 
     public function peminjaman(): HasMany
     {
-        return $this->hasMany(PeminjamanAset::class);
+        return $this->hasMany(PeminjamanAset::class, 'aset_id');
     }
 
-    public function scopeCari(Builder $query, ?string $kata): Builder
+    public function pemeliharaan(): HasMany
     {
-        return $query->when($kata, fn (Builder $q) => $q->where(
-            fn (Builder $w) => $w->where('nama', 'like', "%{$kata}%")
-                ->orWhere('kode_aset', 'like', "%{$kata}%")
-                ->orWhere('kategori', 'like', "%{$kata}%")
-                ->orWhere('merek', 'like', "%{$kata}%")
-        ));
+        return $this->hasMany(PemeliharaanAset::class, 'aset_id');
     }
 
     /*
-    |--------------------------------------------------------------------------
-    | Penyusutan garis lurus (straight line)
-    |--------------------------------------------------------------------------
-    | Semua perhitungan uang memakai bcmath dengan skala 2 supaya tidak ada
-    | galat floating point pada nilai rupiah.
-    */
-
-    /** Penyusutan per bulan = (harga - residu) / (masa manfaat x 12). */
-    public function penyusutanPerBulan(): string
+     * Penyusutan garis lurus sesuai spesifikasi:
+     * penyusutan_per_tahun = nilai_perolehan / umur_ekonomis_tahun
+     * umur_terpakai = tahun sekarang - tahun_perolehan
+     * nilai_buku = maksimum(nilai_perolehan - penyusutan_per_tahun*umur_terpakai, 0)
+     * Dihitung bcmath agar presisi rupiah.
+     */
+    public function penyusutanPerTahun(): string
     {
-        $bulan = max(1, $this->masa_manfaat_tahun * 12);
+        $kat = $this->relationLoaded('kategori') ? $this->kategori : KategoriAset::find($this->kategori_id);
+        if (! $kat || $kat->metode_penyusutan === 'Tanpa Penyusutan' || $kat->umur_ekonomis_tahun < 1) {
+            return '0.00';
+        }
+        if ($kat->metode_penyusutan === 'Saldo Menurun') {
+            // Saldo menurun ganda atas nilai buku awal tahun berjalan (disederhanakan per tahun).
+            return bcdiv(bcmul((string) $this->nilai_perolehan, '2', 2), (string) $kat->umur_ekonomis_tahun, 2);
+        }
 
-        return bcdiv(
-            bcsub((string) $this->harga_perolehan, (string) $this->nilai_residu, 2),
-            (string) $bulan,
-            2
-        );
+        return bcdiv((string) $this->nilai_perolehan, (string) $kat->umur_ekonomis_tahun, 2);
     }
 
-    /** Umur aset dalam bulan penuh sejak tanggal perolehan. */
-    public function umurBulan(?Carbon $perTanggal = null): int
+    public function umurTerpakai(?int $tahun = null): int
     {
-        $perTanggal ??= Carbon::today();
-
-        return max(0, (int) $this->tanggal_perolehan->diffInMonths($perTanggal));
+        return max(0, ($tahun ?? (int) date('Y')) - (int) ($this->tahun_perolehan ?: date('Y')));
     }
 
-    /** Akumulasi penyusutan sampai tanggal tertentu (tidak melebihi nilai yang disusutkan). */
-    public function akumulasiPenyusutan(?Carbon $perTanggal = null): string
+    public function akumulasiPenyusutan(?int $tahun = null): string
     {
-        $maksimum = bcsub((string) $this->harga_perolehan, (string) $this->nilai_residu, 2);
-        $akumulasi = bcmul($this->penyusutanPerBulan(), (string) $this->umurBulan($perTanggal), 2);
+        $ak = bcmul($this->penyusutanPerTahun(), (string) $this->umurTerpakai($tahun), 2);
 
-        return bccomp($akumulasi, $maksimum, 2) > 0 ? $maksimum : $akumulasi;
+        return bccomp($ak, (string) $this->nilai_perolehan, 2) > 0 ? (string) $this->nilai_perolehan : $ak;
     }
 
-    /** Nilai buku = harga perolehan - akumulasi penyusutan. */
-    public function nilaiBuku(?Carbon $perTanggal = null): string
+    public function hitungNilaiBuku(?int $tahun = null): string
     {
-        return bcsub((string) $this->harga_perolehan, $this->akumulasiPenyusutan($perTanggal), 2);
+        $nb = bcsub((string) $this->nilai_perolehan, $this->akumulasiPenyusutan($tahun), 2);
+
+        return bccomp($nb, '0', 2) < 0 ? '0.00' : $nb;
     }
 
-    /** Persentase masa manfaat yang sudah terpakai (0-100). */
-    public function persenMasaManfaatTerpakai(?Carbon $perTanggal = null): float
+    public function sisaUmurEkonomis(): int
     {
-        $totalBulan = max(1, $this->masa_manfaat_tahun * 12);
+        $kat = $this->relationLoaded('kategori') ? $this->kategori : KategoriAset::find($this->kategori_id);
 
-        return min(100.0, round($this->umurBulan($perTanggal) / $totalBulan * 100, 1));
+        return max(0, (int) ($kat?->umur_ekonomis_tahun ?? 0) - $this->umurTerpakai());
+    }
+
+    public function scopeCari(Builder $q, ?string $kata): Builder
+    {
+        return $q->when($kata, fn (Builder $w) => $w->where(fn (Builder $x) => $x
+            ->where('nama_aset', 'like', "%{$kata}%")->orWhere('kode_aset', 'like', "%{$kata}%")
+            ->orWhere('merk', 'like', "%{$kata}%")));
+    }
+
+    public function scopeTerlihatOleh(Builder $q, User $u): Builder
+    {
+        return match (true) {
+            $u->isSuperadmin(), $u->isAdminAset(), $u->isAdminKepegawaian() => $q,
+            $u->isPimpinanUnit(), $u->isOperator() => $q->whereIn('unit_kerja_id', $u->unitIds()),
+            default => $q->where(fn (Builder $w) => $w->where('status_aset', 'Tersedia')
+                ->orWhere('penanggung_jawab_id', $u->pegawai_id ?? 0)),
+        };
     }
 }

@@ -5,34 +5,35 @@ namespace App\Policies;
 use App\Models\PeminjamanAset;
 use App\Models\User;
 
-/**
- * Peminjaman aset dikelola admin dan manajer; HRD boleh melihat.
- */
 class PeminjamanAsetPolicy
 {
-    public function viewAny(User $user): bool
+    public function viewAny(User $u): bool
     {
-        return $user->isAdmin() || $user->isManajer() || $user->isHrd();
+        return true;
     }
 
-    public function view(User $user, PeminjamanAset $peminjaman): bool
+    public function view(User $u, PeminjamanAset $m): bool
     {
-        return $this->viewAny($user)
-            || ($user->pegawai && $peminjaman->pegawai_id === $user->pegawai->id);
+        return $u->isSuperadmin() || $u->isAdminAset() || $u->isAdminKepegawaian() || $m->peminjam_id === $u->pegawai_id || $u->bisaLihatUnit($m->aset?->unit_kerja_id);
     }
 
-    public function create(User $user): bool
+    public function create(User $u): bool
     {
-        return $user->isAdmin() || $user->isManajer();
+        return true;
     }
 
-    public function update(User $user, PeminjamanAset $peminjaman): bool
+    public function update(User $u, PeminjamanAset $m): bool
     {
-        return $user->isAdmin() || $user->isManajer();
+        return $u->isSuperadmin() || $u->isAdminAset() || $m->peminjam_id === $u->pegawai_id;
     }
 
-    public function delete(User $user, PeminjamanAset $peminjaman): bool
+    public function delete(User $u, PeminjamanAset $m): bool
     {
-        return $user->isAdmin();
+        return $u->isSuperadmin() || $u->isAdminAset();
+    }
+
+    public function restore(User $u, PeminjamanAset $m): bool
+    {
+        return $u->isSuperadmin();
     }
 }

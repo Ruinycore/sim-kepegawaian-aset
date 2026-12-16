@@ -1,79 +1,100 @@
 @extends('layouts.app')
-
-@section('title', 'Data Pegawai')
-
-@section('content')
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-2xl font-bold text-slate-900">Data Pegawai</h1>
-        <div class="flex gap-2">
-            @can('ekspor-data')
-                <a href="{{ route('pegawai.export-excel') }}"
-                   class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500">
-                    Ekspor Excel</a>
-            @endcan
-            @can('create', App\Models\Pegawai::class)
-                <a href="{{ route('pegawai.create') }}"
-                   class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">
-                    + Tambah Pegawai</a>
-            @endcan
-        </div>
+@section('judul', 'Data Pegawai')
+@section('konten')
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-xl font-bold text-[#1e3a5f]">Data Pegawai</h1>
+    <div class="flex flex-wrap gap-2 tanpa-cetak">
+        @can('create', App\Models\Pegawai::class)
+            <a href="{{ route('pegawai.create') }}" class="btn-utama">+ Tambah Pegawai</a>
+            <a href="{{ route('pegawai.template-impor') }}" class="btn-netral">Unduh Template Impor</a>
+            <form method="POST" action="{{ route('pegawai.impor-pratinjau') }}" enctype="multipart/form-data" class="flex gap-2">
+                @csrf
+                <input type="file" name="berkas" accept=".xlsx,.xls,.csv" required class="input w-52">
+                <button class="btn-aksen">Impor dari Excel</button>
+            </form>
+        @endcan
+        @can('ekspor-data')
+            <a href="{{ route('pegawai.export-excel', request()->query()) }}" class="btn-aksen">Ekspor ke Excel</a>
+        @endcan
     </div>
+</div>
 
-    <form method="GET" class="mt-5 flex flex-wrap gap-2">
-        <input type="text" name="cari" value="{{ request('cari') }}" placeholder="Cari nama, NIP, jabatan..."
-               class="w-64 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-        <select name="departemen" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-            <option value="">Semua departemen</option>
-            @foreach ($departemens as $departemen)
-                <option value="{{ $departemen }}" @selected(request('departemen') === $departemen)>{{ $departemen }}</option>
-            @endforeach
-        </select>
-        <select name="status" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-            <option value="">Semua status</option>
-            @foreach (['aktif', 'cuti', 'nonaktif'] as $status)
-                <option value="{{ $status }}" @selected(request('status') === $status)>{{ ucfirst($status) }}</option>
-            @endforeach
-        </select>
-        <button class="rounded-lg bg-slate-700 px-4 py-2 text-sm font-semibold text-white">Filter</button>
-    </form>
-
-    <div class="mt-5 overflow-x-auto rounded-2xl bg-white shadow-sm">
-        <table class="w-full text-left text-sm">
-            <thead class="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-400">
-                <tr>
-                    <th class="px-5 py-3">Pegawai</th><th class="px-5 py-3">Jabatan</th>
-                    <th class="px-5 py-3">Departemen</th><th class="px-5 py-3">Masa Kerja</th>
-                    <th class="px-5 py-3">Status</th><th class="px-5 py-3"></th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($pegawais as $pegawai)
-                    <tr class="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                        <td class="px-5 py-3">
-                            <a href="{{ route('pegawai.show', $pegawai) }}" class="font-semibold text-slate-900 hover:underline">
-                                {{ $pegawai->nama }}</a>
-                            <div class="text-xs text-slate-400">NIP {{ $pegawai->nip }}</div>
-                        </td>
-                        <td class="px-5 py-3">{{ $pegawai->jabatan }}</td>
-                        <td class="px-5 py-3">{{ $pegawai->departemen }}</td>
-                        <td class="px-5 py-3">{{ $pegawai->masaKerja() }}</td>
-                        <td class="px-5 py-3">
-                            <span class="rounded-full px-2.5 py-1 text-xs font-semibold
-                                {{ $pegawai->status === 'aktif' ? 'bg-emerald-100 text-emerald-700'
-                                   : ($pegawai->status === 'cuti' ? 'bg-amber-100 text-amber-700' : 'bg-slate-200 text-slate-600') }}">
-                                {{ ucfirst($pegawai->status) }}</span>
-                        </td>
-                        <td class="px-5 py-3 text-right">
-                            @can('update', $pegawai)
-                                <a href="{{ route('pegawai.edit', $pegawai) }}" class="font-semibold text-slate-600 hover:underline">Ubah</a>
-                            @endcan
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="6" class="px-5 py-10 text-center text-slate-400">Tidak ada data pegawai.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+<form method="GET" class="kartu tanpa-cetak mb-4 grid grid-cols-2 gap-3 p-4 md:grid-cols-4 xl:grid-cols-8">
+    <div class="col-span-2">
+        <label class="label">Pencarian nama / NIP</label>
+        <input name="cari" value="{{ request('cari') }}" class="input" placeholder="Ketik nama atau NIP…">
     </div>
-    <div class="mt-4">{{ $pegawais->links() }}</div>
+    <div><label class="label">Unit Kerja</label>
+        <select name="unit_kerja_id" class="input"><option value="">Semua</option>
+            @foreach ($unitKerja as $u)<option value="{{ $u->id }}" @selected(request('unit_kerja_id') == $u->id)>{{ $u->nama_unit }}</option>@endforeach
+        </select></div>
+    <div><label class="label">Jabatan</label>
+        <select name="jabatan_id" class="input"><option value="">Semua</option>
+            @foreach ($jabatan as $j)<option value="{{ $j->id }}" @selected(request('jabatan_id') == $j->id)>{{ $j->nama_jabatan }}</option>@endforeach
+        </select></div>
+    <div><label class="label">Golongan</label>
+        <select name="golongan" class="input"><option value="">Semua</option>
+            @foreach (['I/a','I/b','I/c','I/d','II/a','II/b','II/c','II/d','III/a','III/b','III/c','III/d','IV/a','IV/b','IV/c','IV/d','IV/e'] as $g)
+                <option @selected(request('golongan') === $g)>{{ $g }}</option>@endforeach
+        </select></div>
+    <div><label class="label">Status Kepegawaian</label>
+        <select name="status_kepegawaian" class="input"><option value="">Semua</option>
+            @foreach (['PNS','PPPK','Honorer','Kontrak'] as $s)<option @selected(request('status_kepegawaian') === $s)>{{ $s }}</option>@endforeach
+        </select></div>
+    <div><label class="label">Status Aktif</label>
+        <select name="status_aktif" class="input"><option value="">Semua</option>
+            @foreach (['Aktif','Cuti','Tugas Belajar','Pensiun','Mutasi Keluar','Nonaktif'] as $s)<option @selected(request('status_aktif') === $s)>{{ $s }}</option>@endforeach
+        </select></div>
+    <div><label class="label">Jenis Kelamin</label>
+        <select name="jenis_kelamin" class="input"><option value="">Semua</option>
+            @foreach (['Laki-laki','Perempuan'] as $s)<option @selected(request('jenis_kelamin') === $s)>{{ $s }}</option>@endforeach
+        </select></div>
+    <div><label class="label">Pendidikan</label>
+        <select name="pendidikan_terakhir" class="input"><option value="">Semua</option>
+            @foreach (['SD','SMP','SMA/SMK','D1','D2','D3','D4','S1','S2','S3'] as $s)<option @selected(request('pendidikan_terakhir') === $s)>{{ $s }}</option>@endforeach
+        </select></div>
+    <div class="col-span-2 flex items-end gap-2 md:col-span-4 xl:col-span-8">
+        <button class="btn-utama">Terapkan Filter</button>
+        <a href="{{ route('pegawai.index') }}" class="btn-netral">Atur Ulang</a>
+        <span class="ml-auto text-xs text-slate-500">Baris berlatar kuning muda: pensiun dalam 12 bulan.</span>
+    </div>
+</form>
+
+<div class="kartu overflow-x-auto">
+    <table class="tabel-padat w-full">
+        <thead><tr>
+            <th>Foto</th>
+            @foreach (['nip' => 'NIP', 'nama_lengkap' => 'Nama Lengkap', 'golongan' => 'Golongan', 'status_aktif' => 'Status'] as $kolom => $label)
+                <th><a class="hover:text-teal-700" href="{{ route('pegawai.index', array_merge(request()->query(), ['urut' => $kolom, 'arah' => request('urut') === $kolom && request('arah') !== 'desc' ? 'desc' : 'asc'])) }}">
+                    {{ $label }} {{ request('urut') === $kolom ? (request('arah') === 'desc' ? '↓' : '↑') : '' }}</a></th>
+                @if ($kolom === 'nama_lengkap')<th>Jabatan</th><th>Unit Kerja</th>@endif
+            @endforeach
+            <th class="tanpa-cetak">Aksi</th>
+        </tr></thead>
+        <tbody>
+        @forelse ($pegawai as $p)
+            <tr class="{{ $p->pensiunDalamBulan(12) ? 'bg-yellow-50' : '' }} cursor-pointer" onclick="window.location='{{ route('pegawai.show', $p) }}'">
+                <td>
+                    @if ($p->foto)<img src="{{ asset('storage/'.$p->foto) }}" class="h-8 w-8 rounded-full object-cover" alt="">
+                    @else<span class="flex h-8 w-8 items-center justify-center rounded-full bg-[#1e3a5f] text-[11px] font-bold text-white">{{ collect(explode(' ', $p->nama_lengkap))->take(2)->map(fn ($k) => mb_substr($k,0,1))->implode('') }}</span>@endif
+                </td>
+                <td class="font-mono text-xs">{{ $p->nip }}</td>
+                <td class="font-medium text-slate-800">{{ $p->nama_dengan_gelar }}</td>
+                <td>{{ $p->jabatan?->nama_jabatan }}</td>
+                <td>{{ $p->unitKerja?->nama_unit }}</td>
+                <td>{{ $p->golongan ?? '-' }}</td>
+                <td>@include('partials.badge', ['status' => $p->status_aktif])</td>
+                <td class="tanpa-cetak whitespace-nowrap" onclick="event.stopPropagation()">
+                    <a href="{{ route('pegawai.show', $p) }}" class="font-medium text-teal-700 hover:underline">Detail</a>
+                    @can('update', $p)<a href="{{ route('pegawai.edit', $p) }}" class="ml-2 font-medium text-[#1e3a5f] hover:underline">Ubah</a>@endcan
+                    @can('delete', $p)<span class="ml-2">@include('partials.konfirmasi-hapus', ['aksi' => route('pegawai.destroy', $p), 'nama' => $p->nama_lengkap])</span>@endcan
+                </td>
+            </tr>
+        @empty
+            <tr><td colspan="8">@include('partials.kosong', ['judul' => 'Tidak ada pegawai yang sesuai'])</td></tr>
+        @endforelse
+        </tbody>
+    </table>
+</div>
+<div class="mt-4">{{ $pegawai->links() }}</div>
 @endsection

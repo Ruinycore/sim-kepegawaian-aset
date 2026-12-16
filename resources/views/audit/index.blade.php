@@ -1,69 +1,49 @@
 @extends('layouts.app')
-
-@section('title', 'Audit Log')
-
-@section('content')
-    <h1 class="text-2xl font-bold text-slate-900">Audit Log</h1>
-    <p class="mt-1 text-sm text-slate-500">
-        Semua perubahan data tercatat otomatis oleh Model Observer — siapa, kapan, dan apa yang berubah.</p>
-
-    <form method="GET" class="mt-5 flex flex-wrap gap-2">
-        <select name="aksi" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-            <option value="">Semua aksi</option>
-            @foreach (['dibuat', 'diubah', 'dihapus'] as $aksi)
-                <option value="{{ $aksi }}" @selected(request('aksi') === $aksi)>{{ ucfirst($aksi) }}</option>
-            @endforeach
-        </select>
-        <select name="model" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-            <option value="">Semua data</option>
-            @foreach (['Pegawai', 'Aset', 'PeminjamanAset', 'User'] as $model)
-                <option value="{{ $model }}" @selected(request('model') === $model)>{{ $model }}</option>
-            @endforeach
-        </select>
-        <button class="rounded-lg bg-slate-700 px-4 py-2 text-sm font-semibold text-white">Filter</button>
-    </form>
-
-    <div class="mt-5 overflow-x-auto rounded-2xl bg-white shadow-sm">
-        <table class="w-full text-left text-sm">
-            <thead class="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-400">
-                <tr>
-                    <th class="px-5 py-3">Waktu</th><th class="px-5 py-3">Pengguna</th>
-                    <th class="px-5 py-3">Aksi</th><th class="px-5 py-3">Data</th>
-                    <th class="px-5 py-3">Perubahan</th><th class="px-5 py-3">IP</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($logs as $log)
-                    <tr class="border-b border-slate-100 align-top last:border-0">
-                        <td class="whitespace-nowrap px-5 py-3">
-                            {{ $log->created_at->translatedFormat('d M Y H:i:s') }}</td>
-                        <td class="px-5 py-3">{{ $log->user?->name ?? 'Sistem' }}</td>
-                        <td class="px-5 py-3">
-                            <span class="rounded-full px-2.5 py-1 text-xs font-semibold
-                                {{ $log->aksi === 'dibuat' ? 'bg-emerald-100 text-emerald-700'
-                                   : ($log->aksi === 'diubah' ? 'bg-sky-100 text-sky-700' : 'bg-red-100 text-red-700') }}">
-                                {{ ucfirst($log->aksi) }}</span>
-                        </td>
-                        <td class="px-5 py-3">{{ $log->namaModel() }} #{{ $log->model_id }}</td>
-                        <td class="max-w-md px-5 py-3 text-xs text-slate-500">
-                            @if ($log->aksi === 'diubah' && $log->data_baru)
-                                @foreach ($log->data_baru as $kolom => $baru)
-                                    <div><span class="font-semibold">{{ $kolom }}</span>:
-                                        {{ $log->data_lama[$kolom] ?? '-' }} → {{ is_scalar($baru) ? $baru : json_encode($baru) }}</div>
-                                @endforeach
-                            @elseif ($log->data_baru)
-                                {{ collect($log->data_baru)->only(['nama', 'kode_aset', 'nip', 'email'])->implode(' · ') }}
-                            @else
-                                —
-                            @endif
-                        </td>
-                        <td class="px-5 py-3 text-slate-400">{{ $log->ip_address }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="6" class="px-5 py-10 text-center text-slate-400">Belum ada audit log.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+@section('judul', 'Log Audit')
+@section('konten')
+<h1 class="mb-4 text-xl font-bold text-[#1e3a5f]">Log Audit</h1>
+<form method="GET" class="kartu tanpa-cetak mb-4 grid grid-cols-2 gap-3 p-4 md:grid-cols-3 xl:grid-cols-6">
+    <div><label class="label">Pencarian bebas</label><input name="cari" value="{{ request('cari') }}" class="input"></div>
+    <div><label class="label">Pengguna (email)</label><input name="pengguna" value="{{ request('pengguna') }}" class="input"></div>
+    <div><label class="label">Aksi</label>
+        <select name="aksi" class="input"><option value="">Semua</option>
+            @foreach (['Buat','Ubah','Hapus','Lihat Detail','Ekspor','Setujui','Tolak','Masuk','Keluar'] as $o)
+                <option @selected(request('aksi') === $o)>{{ $o }}</option>@endforeach</select></div>
+    <div><label class="label">Entitas</label>
+        <select name="entitas" class="input"><option value="">Semua</option>
+            @foreach ($entitas as $e)<option @selected(request('entitas') === $e)>{{ $e }}</option>@endforeach</select></div>
+    <div><label class="label">Dari</label><input type="date" name="dari" value="{{ request('dari') }}" class="input"></div>
+    <div><label class="label">Sampai</label><input type="date" name="sampai" value="{{ request('sampai') }}" class="input"></div>
+    <div class="col-span-2 flex gap-2 md:col-span-3 xl:col-span-6">
+        <button class="btn-utama">Terapkan Filter</button>
+        <a href="{{ route('audit.index') }}" class="btn-netral">Atur Ulang</a>
+        <a href="{{ route('audit.ekspor', request()->query()) }}" class="btn-aksen ml-auto">Ekspor ke Excel</a>
     </div>
-    <div class="mt-4">{{ $logs->links() }}</div>
+</form>
+<div class="kartu overflow-x-auto">
+    <table class="tabel-padat w-full">
+        <thead><tr><th>Waktu</th><th>Pengguna</th><th>Peran</th><th>Aksi</th><th>Entitas</th><th>Ringkasan</th><th>Perubahan</th></tr></thead>
+        <tbody>
+        @forelse ($log as $l)
+            <tr>
+                <td class="whitespace-nowrap">{{ \App\Support\Format::tanggalWaktu($l->waktu) }}</td>
+                <td>{{ $l->nama_pengguna }}<span class="block text-xs text-slate-400">{{ $l->email_pengguna }}</span></td>
+                <td>{{ $l->peran ?? '-' }}</td>
+                <td><span class="badge {{ ['Buat'=>'bg-emerald-100 text-emerald-800','Ubah'=>'bg-sky-100 text-sky-800','Hapus'=>'bg-red-100 text-red-800','Setujui'=>'bg-emerald-100 text-emerald-800','Tolak'=>'bg-red-100 text-red-800','Ekspor'=>'bg-amber-100 text-amber-800'][$l->aksi] ?? 'bg-slate-100 text-slate-700' }}">{{ $l->aksi }}</span></td>
+                <td>{{ $l->nama_entitas }}<span class="block text-xs text-slate-400">#{{ $l->id_record }}</span></td>
+                <td>{{ $l->ringkasan_record }}</td>
+                <td class="max-w-xs text-xs">
+                    @if ($l->data_sebelum || $l->data_sesudah)
+                        <details><summary class="cursor-pointer font-medium text-teal-700">Lihat</summary>
+                            @if ($l->data_sebelum)<p class="mt-1 break-all"><strong>Sebelum:</strong> {{ $l->data_sebelum }}</p>@endif
+                            @if ($l->data_sesudah)<p class="mt-1 break-all"><strong>Sesudah:</strong> {{ $l->data_sesudah }}</p>@endif
+                        </details>
+                    @else-@endif
+                </td>
+            </tr>
+        @empty<tr><td colspan="7">@include('partials.kosong', ['judul' => 'Tidak ada log yang sesuai filter'])</td></tr>@endforelse
+        </tbody>
+    </table>
+</div>
+<div class="mt-4">{{ $log->links() }}</div>
 @endsection

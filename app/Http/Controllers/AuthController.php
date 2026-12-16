@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -10,14 +11,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
-/**
- * Autentikasi ditulis manual (tanpa starter kit) supaya alur keamanannya
- * eksplisit: rate limiting per email+IP, penolakan akun nonaktif, dan
- * regenerasi session setelah login untuk mencegah session fixation.
- *
- * Registrasi publik sengaja TIDAK ada: akun dibuat oleh admin, karena ini
- * sistem internal perusahaan.
- */
+/** Autentikasi manual: rate limit, akun nonaktif ditolak, tanpa registrasi publik. */
 class AuthController extends Controller
 {
     public function showLogin(): View
@@ -27,44 +21,30 @@ class AuthController extends Controller
 
     public function login(Request $request): RedirectResponse
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
-        ]);
-
-        $kunci = Str::lower($credentials['email']).'|'.$request->ip();
-
+        $kredensial = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string']]);
+        $kunci = Str::lower($kredensial['email']).'|'.$request->ip();
         if (RateLimiter::tooManyAttempts($kunci, 5)) {
-            throw ValidationException::withMessages([
-                'email' => 'Terlalu banyak percobaan login. Coba lagi dalam '
-                    .RateLimiter::availableIn($kunci).' detik.',
-            ]);
+            throw ValidationException::withMessages(['email' => 'Terlalu banyak percobaan masuk. Coba lagi dalam '.RateLimiter::availableIn($kunci).' detik.']);
         }
-
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        if (! Auth::attempt($kredensial, $request->boolean('remember'))) {
             RateLimiter::hit($kunci, 60);
-
-            throw ValidationException::withMessages([
-                'email' => 'Email atau kata sandi salah.',
-            ]);
+            throw ValidationException::withMessages(['email' => 'Email atau kata sandi salah.']);
         }
-
-        if (! $request->user()->is_active) {
+        if (! $request->user()->akun_aktif) {
             Auth::logout();
-
-            throw ValidationException::withMessages([
-                'email' => 'Akun Anda nonaktif. Hubungi administrator.',
-            ]);
+            throw ValidationException::withMessages(['email' => 'Akun Anda nonaktif. Hubungi Superadmin.']);
         }
-
         RateLimiter::clear($kunci);
         $request->session()->regenerate();
+        $request->user()->forceFill(['terakhir_akses_at' => now()])->saveQuietly();
+        AuditLog::catat('Masuk', 'User', $request->user()->id, $request->user()->name);
 
         return redirect()->intended('/dashboard');
     }
 
     public function logout(Request $request): RedirectResponse
     {
+        AuditLog::catat('Keluar', 'User', $request->user()?->id, $request->user()?->name);
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

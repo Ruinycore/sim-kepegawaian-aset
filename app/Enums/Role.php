@@ -2,26 +2,18 @@
 
 namespace App\Enums;
 
-/**
- * Peran pengguna. Hak akses tiap peran didefinisikan manual di Policy
- * dan Gate (lihat app/Policies dan AppServiceProvider) — sengaja tanpa
- * paket permission, supaya logika keamanannya terlihat dan bisa
- * dipertanggungjawabkan.
- */
+/** Enam peran aplikasi sesuai spesifikasi instansi pemerintah. */
 enum Role: string
 {
-    case Admin = 'admin';
-    case Hrd = 'hrd';
-    case Manajer = 'manajer';
-    case Pegawai = 'pegawai';
+    case Superadmin = 'Superadmin';
+    case AdminKepegawaian = 'Admin Kepegawaian';
+    case AdminAset = 'Admin Aset';
+    case PimpinanUnit = 'Pimpinan Unit';
+    case Operator = 'Operator';
+    case Pegawai = 'Pegawai';
 
     public function label(): string
     {
-        return match ($this) {
-            self::Admin => 'Administrator',
-            self::Hrd => 'HRD',
-            self::Manajer => 'Manajer',
-            self::Pegawai => 'Pegawai',
-        };
+        return $this->value;
     }
 }

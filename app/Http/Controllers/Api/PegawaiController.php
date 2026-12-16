@@ -15,8 +15,8 @@ class PegawaiController extends Controller
         Gate::authorize('viewAny', Pegawai::class);
 
         return response()->json(
-            Pegawai::cari($request->string('cari')->toString())
-                ->orderBy('nama')
+            Pegawai::terlihatOleh($request->user())->cari($request->string('cari')->toString())
+                ->orderBy('nama_lengkap')
                 ->paginate(25)
         );
     }

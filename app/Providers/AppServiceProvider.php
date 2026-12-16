@@ -3,8 +3,15 @@
 namespace App\Providers;
 
 use App\Models\Aset;
+use App\Models\DokumenPegawai;
+use App\Models\Jabatan;
+use App\Models\KategoriAset;
 use App\Models\Pegawai;
+use App\Models\PemeliharaanAset;
 use App\Models\PeminjamanAset;
+use App\Models\PengajuanCuti;
+use App\Models\RiwayatMutasi;
+use App\Models\UnitKerja;
 use App\Models\User;
 use App\Observers\AuditObserver;
 use Carbon\Carbon;
@@ -21,23 +28,24 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Format tanggal Indonesia di seluruh aplikasi.
         Carbon::setLocale(config('app.locale'));
         Paginator::useTailwind();
 
         /*
-        |--------------------------------------------------------------------------
-        | Gate manual (pengganti paket permission)
-        |--------------------------------------------------------------------------
-        | Kemampuan yang tidak terikat satu model tertentu didefinisikan di sini.
-        | Kemampuan per-model ada di app/Policies.
-        */
-        Gate::define('lihat-audit-log', fn (User $user) => $user->isAdmin());
-        Gate::define('ekspor-data', fn (User $user) => $user->isAdmin() || $user->isHrd() || $user->isManajer());
-        Gate::define('kelola-pengguna', fn (User $user) => $user->isAdmin());
+         * Gate manual (tanpa paket permission). Kemampuan per-model
+         * ada di app/Policies; pembatasan data per unit ada di scope
+         * terlihatOleh() tiap model.
+         */
+        Gate::define('lihat-audit-log', fn (User $u) => $u->isSuperadmin());
+        Gate::define('kelola-pengguna', fn (User $u) => $u->isSuperadmin());
+        Gate::define('ekspor-data', fn (User $u) => ! $u->isPegawai());
+        Gate::define('lihat-data-sensitif', fn (User $u) => $u->isSuperadmin() || $u->isAdminKepegawaian());
+        Gate::define('setujui-kepegawaian', fn (User $u) => $u->isSuperadmin() || $u->isAdminKepegawaian());
+        Gate::define('setujui-aset', fn (User $u) => $u->isSuperadmin() || $u->isAdminAset());
 
-        // Audit log manual: semua perubahan model inti tercatat.
-        foreach ([Pegawai::class, Aset::class, PeminjamanAset::class, User::class] as $model) {
+        foreach ([UnitKerja::class, Jabatan::class, Pegawai::class, DokumenPegawai::class,
+            KategoriAset::class, Aset::class, PeminjamanAset::class, PemeliharaanAset::class,
+            RiwayatMutasi::class, PengajuanCuti::class, User::class] as $model) {
             $model::observe(AuditObserver::class);
         }
     }

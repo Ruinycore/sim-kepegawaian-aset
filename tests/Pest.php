@@ -48,3 +48,29 @@ function something()
 {
     // ..
 }
+
+use App\Models\Jabatan;
+use App\Models\Pegawai;
+use App\Models\UnitKerja;
+use App\Models\User;
+
+/** Struktur dasar: Direktorat > Bagian A > Subbagian A1, dan Bagian B terpisah. */
+function strukturDasar(): array
+{
+    $dir = UnitKerja::factory()->create(['nama_unit' => 'Direktorat']);
+    $bagA = UnitKerja::factory()->create(['nama_unit' => 'Bagian A', 'parent_unit_id' => $dir->id]);
+    $subA = UnitKerja::factory()->create(['nama_unit' => 'Subbagian A1', 'parent_unit_id' => $bagA->id]);
+    $bagB = UnitKerja::factory()->create(['nama_unit' => 'Bagian B', 'parent_unit_id' => $dir->id]);
+    $jabatan = Jabatan::factory()->create();
+
+    return compact('dir', 'bagA', 'subA', 'bagB', 'jabatan');
+}
+
+function buatPengguna(string $peran, ?UnitKerja $unit = null, ?Pegawai $pegawai = null): User
+{
+    return User::factory()->create([
+        'peran_aplikasi' => $peran,
+        'unit_kerja_id' => $unit?->id,
+        'pegawai_id' => $pegawai?->id,
+    ]);
+}

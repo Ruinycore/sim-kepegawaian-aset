@@ -4,6 +4,28 @@
 @source '../../storage/framework/views/*.php';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --color-instansi: #1e3a5f;
+    --color-instansi-gelap: #162c48;
+    --color-aksen: #0f766e;
+    --color-aksen-terang: #14b8a6;
+}
+
+/* Tabel kepadatan tinggi khas aplikasi instansi */
+.tabel-padat th { @apply px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500 bg-slate-50 border-b border-slate-200 whitespace-nowrap; }
+.tabel-padat td { @apply px-3 py-1.5 text-[13px] text-slate-700 border-b border-slate-100 align-middle; }
+.tabel-padat tbody tr:hover { @apply bg-teal-50/50; }
+.input { @apply w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-teal-600 focus:ring-1 focus:ring-teal-600 outline-none bg-white; }
+.label { @apply block text-xs font-semibold text-slate-600 mb-1; }
+.btn-utama { @apply inline-flex items-center gap-1.5 rounded-md bg-[#1e3a5f] px-3.5 py-1.5 text-sm font-medium text-white hover:bg-[#162c48] transition; }
+.btn-aksen { @apply inline-flex items-center gap-1.5 rounded-md bg-teal-700 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-teal-800 transition; }
+.btn-netral { @apply inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition; }
+.btn-bahaya { @apply inline-flex items-center gap-1.5 rounded-md bg-red-700 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-red-800 transition; }
+.kartu { @apply rounded-lg border border-slate-200 bg-white shadow-sm; }
+.badge { @apply inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap; }
+
+@media print {
+    .tanpa-cetak { display: none !important; }
+    main { margin: 0 !important; padding: 0 !important; }
+    body { background: white !important; }
 }

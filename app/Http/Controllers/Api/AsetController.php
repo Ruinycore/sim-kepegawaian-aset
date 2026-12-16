@@ -13,31 +13,20 @@ class AsetController extends Controller
     public function index(Request $request): JsonResponse
     {
         Gate::authorize('viewAny', Aset::class);
+        $aset = Aset::terlihatOleh($request->user())->with(['kategori', 'unitKerja', 'penanggungJawab:id,nama_lengkap'])
+            ->cari($request->string('cari')->toString() ?: null)->orderBy('kode_aset')->paginate(25);
+        $aset->getCollection()->transform(fn (Aset $a) => array_merge($a->toArray(), [
+            'nilai_buku' => $a->hitungNilaiBuku(), 'akumulasi_penyusutan' => $a->akumulasiPenyusutan()]));
 
-        $asets = Aset::query()
-            ->with('penanggungJawab:id,nama')
-            ->cari($request->string('cari')->toString())
-            ->when($request->user()->role->value === 'pegawai',
-                fn ($q) => $q->where('pegawai_id', $request->user()->pegawai?->id ?? 0))
-            ->orderBy('kode_aset')
-            ->paginate(25);
-
-        $asets->getCollection()->transform(fn (Aset $aset) => array_merge($aset->toArray(), [
-            'nilai_buku' => $aset->nilaiBuku(),
-            'akumulasi_penyusutan' => $aset->akumulasiPenyusutan(),
-        ]));
-
-        return response()->json($asets);
+        return response()->json($aset);
     }
 
     public function show(Aset $aset): JsonResponse
     {
         Gate::authorize('view', $aset);
 
-        return response()->json(array_merge($aset->load('penanggungJawab')->toArray(), [
-            'nilai_buku' => $aset->nilaiBuku(),
-            'akumulasi_penyusutan' => $aset->akumulasiPenyusutan(),
-            'penyusutan_per_bulan' => $aset->penyusutanPerBulan(),
-        ]));
+        return response()->json(array_merge($aset->load(['kategori', 'unitKerja', 'penanggungJawab'])->toArray(), [
+            'nilai_buku' => $aset->hitungNilaiBuku(), 'akumulasi_penyusutan' => $aset->akumulasiPenyusutan(),
+            'penyusutan_per_tahun' => $aset->penyusutanPerTahun()]));
     }
 }

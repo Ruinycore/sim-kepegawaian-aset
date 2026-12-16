@@ -22,7 +22,7 @@ class AuthController extends Controller
 
         $user = User::where('email', $data['email'])->first();
 
-        if (! $user || ! Hash::check($data['password'], $user->password) || ! $user->is_active) {
+        if (! $user || ! Hash::check($data['password'], $user->password) || ! $user->akun_aktif) {
             throw ValidationException::withMessages([
                 'email' => ['Kredensial tidak valid atau akun nonaktif.'],
             ]);
@@ -34,7 +34,7 @@ class AuthController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
-                'role' => $user->role->value,
+                'peran_aplikasi' => $user->peran_aplikasi->value,
             ],
         ]);
     }
